@@ -28,11 +28,3 @@ The MCP server runs on the host and reads the raw data. The agent only receives 
 
 The [`exercises/`](exercises/README.md) folder walks through the hackathon in 10 exercises, with Claude as the agent.
 
-## Quick start with sbx
-
-```bash
-sbx mcp add northbridge --command python3 --args /absolute/path/vault/mcp_server/server.py
-sbx create claude ./workbench --name nb-analyst --static-mcp northbridge
-```
-
-Don't use `--clone`: it would copy `vault/` into the sandbox too.
