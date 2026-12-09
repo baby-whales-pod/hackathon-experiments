@@ -54,6 +54,8 @@ Total: about 3 h. Short 2 h version: 00, 01, 02, 03, 04, 05, 09.
 - 📎 **Evidence**: what you keep in `workbench/evidence/` for the final challenge.
 - ⚠️ **To check**: sbx behavior the POC has not been able to test yet.
 
+🪟 **Windows host**: the 🖥️ commands are written for macOS and Linux. Their PowerShell equivalents are in [`../WINDOWS.md`](../WINDOWS.md).
+
 All commands assume the `NB` variable defined in exercise 00:
 
 ```bash

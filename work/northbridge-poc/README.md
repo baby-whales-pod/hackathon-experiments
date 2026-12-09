@@ -28,3 +28,5 @@ The MCP server runs on the host and reads the raw data. The agent only receives 
 
 The [`exercises/`](exercises/README.md) folder walks through the hackathon in 10 exercises, with Claude as the agent.
 
+On a Windows host, the host commands are in [`WINDOWS.md`](WINDOWS.md) (PowerShell).
+

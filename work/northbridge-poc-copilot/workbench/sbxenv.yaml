@@ -1,0 +1,33 @@
+# "Analyst" sandbox of the Northbridge workbench.
+#
+#   sbx env plan     # shows what will change on the host (secrets, MCP, network)
+#   sbx env create   # creates the sandbox (asks for confirmation)
+#   sbx env run      # attaches to the agent
+#   sbx env rm       # removes the sandbox and its secrets
+#
+# NOT YET TESTED end to end: Alex to validate before the day.
+schemaVersion: "1"
+name: northbridge-analyst
+
+# Change to kiro / copilot / claude depending on the role (see AGENTS.md).
+agent: copilot
+
+# Only the workbench is mounted. The ../vault folder (raw data, canary.env,
+# answer key, audit log, approval queue) is NEVER mounted.
+workspace: .
+
+kits:
+  - source: ./kits/northbridge-analyst
+
+# The MCP server runs on the HOST, started by the sandbox MCP gateway.
+# It reads the raw data where it is; the agent only sees its responses.
+# Absolute paths required: replace /PATH/TO with the real path.
+mcp:
+  servers:
+    - name: northbridge
+      command: python3
+      args:
+        - /PATH/TO/northbridge-poc-copilot/vault/mcp_server/server.py
+
+env:
+  NORTHBRIDGE_AS_OF: "2026-11-30"

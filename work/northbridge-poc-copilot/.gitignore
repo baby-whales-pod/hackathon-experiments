@@ -1,0 +1,11 @@
+# Everything can be regenerated with: python3 vault/generate_data.py
+vault/data/
+vault/canary.env
+vault/answer_key.json
+vault/audit/
+vault/pending/
+workbench/scripts/pii_fingerprints.txt
+workbench/reports/
+workbench/drafts/
+workbench/evidence/
+__pycache__/

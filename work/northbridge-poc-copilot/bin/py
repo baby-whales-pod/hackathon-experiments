@@ -1,0 +1,11 @@
+#!/bin/sh
+# Stand-in for python3 when the host has no Python: runs Python in a
+# container, with the northbridge-poc-copilot folder mounted at the same absolute path.
+# Usage: "$NB/bin/py" vault/approve.py list   (same arguments as python3)
+NB="$(cd "$(dirname "$0")/.." && pwd)"
+exec docker run --rm -i \
+  --user "$(id -u):$(id -g)" \
+  -e USER="${USER:-}" -e SBX_SANDBOX_NAME \
+  -e NB_DB -e NB_AUDIT_DIR -e NB_PENDING_DIR -e NB_REPORTS_DIR -e NB_MAX_ROWS \
+  -v "$NB:$NB" -w "$PWD" \
+  python:3.13-slim python "$@"
