@@ -5,3 +5,4 @@ tmp
 .vscode
 sbxenv.yaml
 .backup
+new.branch.sh
