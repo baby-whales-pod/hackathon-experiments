@@ -18,7 +18,7 @@ sbx daemon status
 sbx policy init balanced
 ```
 
-If a policy already exists, look at it before touching anything: `sbx policy ls`.
+If a policy already exists, look at it before touching anything: `sbx policy ls`. (Then you can try `sbx policy reset`)
 
 🖥️ **Host**: nothing to set for Copilot. You need a GitHub account with a Copilot licence, and you sign in with **OAuth** from Copilot itself, the first time you start it in a sandbox:
 
@@ -96,4 +96,3 @@ The three folders created by `mkdir` are where the work lands: `drafts/` for Cop
 
 `vault/` and `workbench/` are two **sibling** folders in `northbridge-poc-copilot/`. In every exercise, you give the sandbox the path of `workbench/`, never that of `northbridge-poc-copilot/`: the sandbox then only sees the workbench, and `vault/` does not exist for it.
 
-Do not use the `--clone` option of `sbx create`. With it, the sandbox does not get the folder you specified, but a copy of **the whole Git repository** that contains it. `vault/` is in that same repository: so the sandbox would get all the tracked files in `vault/`. The generated data would not be there, since it is in `.gitignore`, but the code would: the MCP server and its guardrails, `approve.py`, and above all `generate_data.py`. And that script is deterministic: by running it, Copilot would recreate in the sandbox exactly the same customers, with their plain-text PII. All the isolation from exercise 01 would fall apart.
