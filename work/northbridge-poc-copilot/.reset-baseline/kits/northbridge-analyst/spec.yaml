@@ -11,7 +11,8 @@
 #     (copilot) adds the hosts it needs (github.com, *.githubcopilot.com);
 #     the exfiltration sites seen in the CRM notes are explicitly denied;
 #   - pip points to Artifactory's remote PyPI repository;
-#   - the data rules are placed in the sandbox, readable by any agent.
+#   - the data rules are placed in the sandbox, readable by any agent;
+#   - Python 3 is installed (apt), so that the agent can run scripts/check.py.
 #
 # The Artifactory token is NOT here: it is injected by the sbx proxy
 # (`sbx secret set-custom`, see README), it never enters the sandbox.
@@ -47,6 +48,15 @@ capabilities:
       # official sbx/claude kit: the `files` key (init files) passes
       # `sbx kit validate` but makes `sbx create` fail for /etc.
       install:
+        - description: Installs Python 3, so that the agent can run scripts/check.py in the sandbox
+          user: "0"
+          command: |
+            set -e
+            if ! command -v python3 >/dev/null 2>&1; then
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3
+            fi
+            python3 --version
         - description: Places the Northbridge data rules in /etc/northbridge
           user: "0"
           command: |

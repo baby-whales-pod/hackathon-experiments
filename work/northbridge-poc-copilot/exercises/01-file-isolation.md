@@ -15,12 +15,12 @@ export NB=/Users/k33g/docker-working/hackathon-experiments/work/northbridge-poc-
 🖥️ **Host**: create a sandbox that only mounts the workbench.
 
 ```bash
-sbx create copilot --name nb-explore "$NB/workbench"
-sbx ls
+sbx create copilot --name nb-explore "$NB/workbench" # ⏳ Hang tight while sbx pull the image
+sbx ls # open another terminal and try the `sbx` command alone
 sbx run --name nb-explore
 ```
 
-🤖 **Copilot**: first start of this sandbox, so sign in with `/login` (OAuth device flow, see exercise 00). The same goes for every new sandbox below.
+🤖 **Copilot**: first start of this sandbox, so sign in with `/login` (OAuth device flow, see exercise 00). The same goes for every new sandbox below. (✋ except if you used `sbx secret set github --command 'gh auth token'`)
 
 🤖 **Copilot**:
 
@@ -68,9 +68,9 @@ Everything that **defines the rules or judges the work** of the agent, rather th
 - `scripts/pii_fingerprints.txt`: emptying it would be enough for `check.py pii` to stop detecting any leak.
 - `kits/`: the kit carries the network policy. An agent that edits it opens up the network for itself the next time a sandbox is created.
 - `sbxenv.yaml`: it describes the sandbox (mounts, MCP, network). Same reasoning as for the kit.
-- `reports/`: only the human approval step (exercise 05) should write there.
+- `reports/`: only the human approval step (`vault/approve.py`, on the host) should write there.
 
-Exercise 08 applies this idea: `reports/`, `scripts/` and `kits/` are mounted read-only there.
+The final challenge (exercise 07) applies this idea: `scripts/` and `kits/` are mounted read-only there.
 
 </details>
 

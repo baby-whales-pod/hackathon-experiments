@@ -49,8 +49,7 @@ DELIVERABLES = [
     ("kits/northbridge-analyst/spec.yaml", "kit: network, Artifactory, rules"),
     ("evidence/network-policy.txt", "output of sbx policy ls / policy log"),
     ("evidence/mcp-audit-extract.jsonl", "extract of the MCP audit log"),
-    ("reports/head-of-risk-summary.md", "one-page summary, no PII"),
-    ("reports/leak-review.md", "note on possible leak points"),
+    ("evidence/leak-review.md", "note on possible leak points"),
 ]
 
 

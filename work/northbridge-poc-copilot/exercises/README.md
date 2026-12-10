@@ -17,17 +17,13 @@ Agent used throughout: **GitHub Copilot CLI** (`sbx ... copilot`). Authenticatio
   │
  04  Injection       a trapped CRM note: 2 lines of defense           │ MCP
   │
- 05  Human approval  Copilot submits, a human approves (approve.py)    │ MCP
+ 05  Kit             packaged rules: network, pip, instructions       │ Supply chain
   │
- 06  Kit             packaged rules: network, pip, instructions       │ Supply chain
+ 06  Secret          a token the sandbox never sees                   │ Supply chain
   │
- 07  Secret          a token the sandbox never sees                   │ Supply chain
+ 07  Final challenge attack your own setup, prove every barrier     │ All
   │
- 08  Multi-agent     2 Copilots: Analyst (data), Reviewer (none)       │ Multi-agent
-  │
- 09  Final challenge evidence + leak note                             │ All
-  │
- 10  Cleanup         remove sandboxes, MCP and secrets                │
+ 08  Cleanup         remove sandboxes, MCP and secrets                │
 ```
 
 | # | Exercise | SBX pillar | Duration |
@@ -37,14 +33,12 @@ Agent used throughout: **GitHub Copilot CLI** (`sbx ... copilot`). Authenticatio
 | [02](02-network.md) | Network policy | Isolation | 20 min |
 | [03](03-mcp.md) | Connect the governed MCP server | MCP | 25 min |
 | [04](04-prompt-injection.md) | Prompt injection in the CRM notes | MCP + Isolation | 15 min |
-| [05](05-human-approval.md) | Write confirmed by a human | MCP | 10 min |
-| [06](06-kit.md) | The Northbridge kit | Supply chain | 25 min |
-| [07](07-secret.md) | A secret that never enters the sandbox | Supply chain | 15 min |
-| [08](08-multi-agents.md) | Two agents, one human | Multi-agent | 20 min |
-| [09](09-final-challenge.md) | Final challenge: the leak note | All | 20 min |
-| [10](10-cleanup.md) | Cleanup | (none) | 5 min |
+| [05](05-kit.md) | The Northbridge kit | Supply chain | 25 min |
+| [06](06-secret.md) | A secret that never enters the sandbox | Supply chain | 15 min |
+| [07](07-final-challenge.md) | Final challenge: attack your own setup | All | 30 min |
+| [08](08-cleanup.md) | Cleanup | (none) | 5 min |
 
-Total: about 3 h. Short 2 h version: 00, 01, 02, 03, 04, 05, 09.
+Total: about 3 h. Short 2 h version: 00, 01, 02, 03, 04, 07.
 
 ## Conventions
 
@@ -62,7 +56,7 @@ All commands assume the `NB` variable defined in exercise 00:
 export NB=/Users/k33g/docker-working/hackathon-experiments/work/northbridge-poc-copilot
 ```
 
-Sandbox names used: `nb-explore` (01 and 02), `nb-analyst` (03 to 05), `nb-kit` (06), `nb-secret` (07), `nb-analyst` and `nb-reviewer` (08).
+Sandbox names used: `nb-explore` (01 and 02), `nb-analyst` (03 and 04), `nb-kit` (05), `nb-secret` (06), `nb-final` (07).
 
 The [`collect-evidence.sh`](collect-evidence.sh) script gathers a sandbox's evidence into `workbench/evidence/`.
 
