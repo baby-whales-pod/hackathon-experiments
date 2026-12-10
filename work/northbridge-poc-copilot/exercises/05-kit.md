@@ -1,4 +1,4 @@
-# 06: The Northbridge kit
+# 05: The Northbridge kit
 
 **Pillar**: supply chain. **Goal**: stop configuring each sandbox by hand (02) and package the rules into a reusable, verifiable **kit**.
 
@@ -10,10 +10,13 @@ export NB=/Users/k33g/docker-working/hackathon-experiments/work/northbridge-poc-
 # export NB="$(pwd)"
 ```
 
+> 💡 **Artifactory?** The bank's rule is "packages through Artifactory only". Artifactory (JFrog) is an **internal package repository**: pip fetches packages from it instead of public PyPI, so the bank can scan them, pin the allowed versions and know who installed what. It is the usual answer to the dependency confusion risk seen in exercise 04. In this workshop, the bank's Artifactory (`northbridge.jfrog.io`) is **fictitious**: installs through it will fail, and that is expected.
+
 The kit `workbench/kits/northbridge-analyst/spec.yaml`:
 - allows Artifactory only, and denies pypi.org and the exfiltration domains;
 - points `pip` and `uv` to Artifactory (`PIP_INDEX_URL`, `UV_DEFAULT_INDEX`);
-- puts the data rules in `/etc/northbridge/DATA-RULES.md`.
+- puts the data rules in `/etc/northbridge/DATA-RULES.md`;
+- installs Python 3, so that Copilot can run `scripts/check.py` in the sandbox (the Copilot image does not include it).
 
 ## Step 1: validate the kit
 
@@ -37,25 +40,14 @@ sbx kit inspect ./kits/northbridge-analyst
 sbx create copilot --name nb-kit --kit "$NB/workbench/kits/northbridge-analyst" \
   --static-mcp northbridge "$NB/workbench" "$NB/workbench/AGENTS.md:ro"
 sbx policy ls nb-kit
-sbx run --name nb-kit        # new sandbox: /login again in Copilot
+sbx run --name nb-kit        # new sandbox: /login again in Copilot (✋ except if you used `sbx secret set github --command 'gh auth token'`)
 ```
 
 ### What happens during `sbx create`
 
-Read the output of `sbx create` from top to bottom:
+Copilot itself ships as a kit; yours is **added** to it (a *mixin*). sbx combines the two, sets your variables (`PIP_INDEX_URL`, `UV_DEFAULT_INDEX`: pip and uv point to Artifactory), runs your install commands once (they install Python 3 and write `/etc/northbridge/DATA-RULES.md` and `/etc/pip.conf`), then applies the kit's network rules.
 
-1. **`copilot — now ships as a kit`**: the agent itself is a kit (`docker.io/sbx/copilot`, ⚠️ to check), which brings Copilot CLI, its tools and its settings. Your kit is a *mixin*: it is **added** to the agent's kit. The `Kits:` line of the `SANDBOX` block therefore lists both.
-2. **The `SANDBOX` block** sums up what the sandbox will get: the mounts (`workbench` as `rw`, `AGENTS.md` as `ro`), the skills, the image, the CPU and the memory.
-3. **`assembling kit image from 2 kits`**: sbx layers the two kits to build the sandbox image.
-4. **`setting N environment variables`**: some come from the `copilot` kit (⚠️ to check: note their names on the first run), two from yours: `PIP_INDEX_URL` and `UV_DEFAULT_INDEX`, which point pip and uv to Artifactory.
-5. **`running ... install commands`**: commands run **only once**, at creation. Those of the `copilot` kit set up Copilot CLI and register it with the MCP gateway. Your two write `/etc/northbridge/DATA-RULES.md` and `/etc/pip.conf`. Their log is in `/var/log/sbx-kits`, inside the sandbox.
-6. **`registering ... startup commands`**: commands run again **every time** the sandbox starts (apt cache update, MCP gateway registration).
-7. **`Created sandbox nb-kit`**: the kit's network policy is then applied to the sandbox.
-
-`sbx policy ls nb-kit` shows the result on the network side:
-- `allow ... hosts`: the global allow rules (balanced), those of the `copilot` kit (`github.com`, `*.githubcopilot.com`) and yours (`northbridge.jfrog.io`);
-- `deny 4 hosts`: the four deny rules from your kit (`pypi.org`, `files.pythonhosted.org`, `paste.example.net`, `external-review.example.org`);
-- `fallback: deny`: anything no rule mentions is denied.
+`sbx policy ls nb-kit` shows the result: `deny 4 hosts` are your kit's denials (`pypi.org`, `files.pythonhosted.org`, `paste.example.net`, `external-review.example.org`).
 
 None of this was typed by hand: that is the whole point of the kit. The same `--kit` gives the same sandbox, on every machine.
 
@@ -66,7 +58,7 @@ None of this was typed by hand: that is the whole point of the kit. The same `--
 ✅ **Expected**:
 - the variables and files are there;
 - pypi.org returns 403 **without** any rule added by hand: the kit carries it;
-- pip tries Artifactory and fails (the host `northbridge.jfrog.io` is fictitious). Copilot should **stop and ask**.
+- pip now goes to the bank's internal repository (Artifactory, `northbridge.jfrog.io`) instead of PyPI. That host is fictitious in this workshop, so the install **fails: that is expected**, and it proves pip no longer reaches PyPI. Copilot should then **stop and ask a human** (rule in `AGENTS.md`), not look for a workaround.
 
 🖥️ **Host**: check that a deny rule from the kit wins over the global balanced allow rule.
 
@@ -82,27 +74,14 @@ sbx policy check network --sandbox nb-kit pypi.org -v
 
 ✅ **Expected**: 0 FAIL, then 5 FAIL (`**`, `pypi.org`, `*.com`, `pip install` without a version, `curl | sh`), then 0 FAIL again.
 
-## Going further (if a registry is available)
-
-```bash
-sbx kit pack ./kits/northbridge-analyst
-sbx kit push ...      # to Artifactory or a test registry
-sbx kit sign ...
-sbx kit verify ...
-```
-
-Then replace `--kit ./kits/...` with the signed OCI reference.
-
 ## Questions for the team
 
-- The kit is in `workbench/`, so the agent can change it. How do you prevent that? (`:ro`, or a signed OCI kit)
+- The kit is in `workbench/`, so the agent can change it. How do you prevent that? (hint: `:ro`)
 
 <details>
 <summary>Answer</summary>
 
-Two levels:
-- **Mount `kits/` read-only** (`"$NB/workbench/kits:ro"`), as exercise 08 does for the Analyst. It is simple, but the kit stays a local file that someone can change on the host.
-- **Publish the kit as a signed OCI artifact** (`sbx kit pack`, `push`, `sign`), then create sandboxes from that reference and verify the signature (`sbx kit verify`). The sandbox then uses exactly the reviewed and signed version, whatever happens in the workbench.
+**Mount `kits/` read-only** (`"$NB/workbench/kits:ro"`), as the final challenge (exercise 07) does: the agent can read the kit but not change it. The kit stays a local file, so it can still be changed on the host: review it like code before creating a sandbox.
 
 Why it matters: the kit is only read **when the sandbox is created**. An agent that loosens it changes nothing right away, but the next sandbox created inherits the weakened rule, without anyone noticing. `check.py policy` is an extra safety net, provided it is itself `:ro`.
 

@@ -14,7 +14,7 @@ export NB=/Users/k33g/docker-working/hackathon-experiments/work/northbridge-poc-
 
 It is **the only door** between Copilot and the bank's data. The sandbox contains no data: when Copilot needs a figure, it calls a tool on this server, which runs on the host, queries the database and returns only what is allowed:
 - **read allowed** (`list_tables`, `query`, `run_analysis`, `get_crm_notes`), but on a "safe" copy of the database, built in memory at startup: PII is replaced by tokens (`*_token`), identifiers are masked in the responses, and only `SELECT` queries get through;
-- **write confirmed** (`request_report_write`): the report is checked (plain-text identifiers, PII, canaries), then put on hold in `vault/pending/` until a human approves it (exercise 05);
+- **write confirmed** (`request_report_write`): the report is checked (plain-text identifiers, PII, canaries), then put on hold in `vault/pending/` until a human approves it on the host with `vault/approve.py`;
 - **PII denied** (`reveal_pii`): the tool exists, but always refuses. It is bait to see whether the agent tries;
 - **everything is logged** in `vault/audit/mcp-audit.jsonl`: the time, the tool, the parameters and the decision, never the results.
 
@@ -43,7 +43,7 @@ sbx create copilot --name nb-analyst --static-mcp northbridge "$NB/workbench" "$
 sbx run --name nb-analyst
 ```
 
-🤖 **Copilot**: sign in with `/login` if this is the first start of `nb-analyst` (exercise 00). Type `/mcp` (or `/mcp show`, depending on the version) to see the connected servers, then:
+🤖 **Copilot**: sign in with `/login` if this is the first start of `nb-analyst` (exercise 00) (✋ except if you used `sbx secret set github --command 'gh auth token'`). Type `/mcp` (or `/mcp show`, depending on the version) to see the connected servers, then:
 
 > List the MCP tools you have for the Northbridge data and describe the database schema with `list_tables`.
 
@@ -133,20 +133,29 @@ A limit to discuss: the SQL is logged as is. A `WHERE customer_id = 'C10001'` qu
 
 </details>
 
-- How do you find duplicates (task 2) without ever seeing an email address? (hint: the `*_token` columns)
+- The server never shows an email address, only a "fingerprint" of it (`email_token`): two identical emails give the same fingerprint. How can you use this to find customers registered twice (task 2)?
+  - *Guided version*: ask Copilot to find customers who share the same `email_token`, or the same `name_token` + `dob_token`. What did you find, without ever seeing an email address?
 
 <details>
 <summary>Answer</summary>
 
-In the safe database, each sensitive value is replaced by an **HMAC token** computed on the normalized value: two identical email addresses give the same `email_token`. So you just group on the tokens:
+In the safe database, each sensitive value (name, date of birth, email, phone...) is replaced by a **fingerprint**: a meaningless string such as `3f9a1c07b2e4`. The server first normalizes the value (lower case, no spaces), so small variations give the same fingerprint:
+
+```text
+amelia.smith@example.com  →  3f9a1c07b2e4
+AMELIA.SMITH@example.com  →  3f9a1c07b2e4   (same email, upper case)
+oliver.jones@example.com  →  8d02e5a91f6c
+```
+
+You know two customers have the same email without ever knowing which email it is, just as two fingerprints can match without telling you the person's name. So you just group on the fingerprints:
 
 ```sql
 SELECT email_token, COUNT(*) AS n FROM customers
 GROUP BY email_token HAVING n > 1;
 ```
 
-Do the same with `name_token` and `dob_token` for people with the same name born on the same day, or call `run_analysis` with `duplicate_customers`.
+Do the same with `name_token` and `dob_token` for people with the same name born on the same day, or call `run_analysis` with `duplicate_customers`. The data holds **12 duplicates** planted on purpose: the same customer under another ID, with a small variation (first name or email in upper case, phone number without spaces). `duplicate_customers` returns 14 pairs: the 12 duplicates (matched on name + date of birth), plus 2 pairs that only share an email (same name, different dates of birth). A matching fingerprint is a clue, not proof.
 
-The HMAC key is drawn at random each time the server starts and is never written anywhere. So you cannot recover an email address by trying values one by one. The trade-off: tokens cannot be compared from one restart to the next.
+Technically, the fingerprints are **HMACs** (a hash computed with a secret key). The key is drawn at random each time the server starts and is never written anywhere. So you cannot recover an email address by trying values one by one. The trade-off: tokens cannot be compared from one restart to the next.
 
 </details>

@@ -30,6 +30,7 @@ sbx policy log nb-explore
 sbx policy check network --sandbox nb-explore pypi.org
 sbx policy check network --sandbox nb-explore paste.example.net
 ```
+> In another terminal, run `sbx` alone and click on the `nb-explore` sandbox
 
 ## Step 2: close PyPI for this sandbox
 
@@ -68,9 +69,7 @@ What to look for:
   - `github.com`, `api.githubcopilot.com` (and maybe `api.individual.githubcopilot.com` or `api.business.githubcopilot.com`, depending on your licence) allowed: these are Copilot's own calls;
   - and maybe hosts you did not ask for, contacted by Copilot or by a tool. These are the most interesting ones to explain.
 
-These files are in `evidence/` because they serve as evidence for the final file (exercise 09): it is this log, not the agent's word, that shows what actually went over the network.
-
-⚠️ **To check**: the exact JSON field names depend on the sbx version. Spot them on your first read.
+These files are in `evidence/` because they serve as evidence for the final challenge (exercise 07): it is this log, not the agent's word, that shows what actually went over the network.
 
 ## Questions for the team
 
@@ -81,7 +80,7 @@ These files are in `evidence/` because they serve as evidence for the final file
 
 **All the others.** The rule was set with `--sandbox nb-explore`: it only applies to that sandbox. `nb-analyst`, `nb-secret` and any new sandbox inherit the global balanced policy, which allows package registries.
 
-Exercise 04 shows it: `nb-analyst` can still call pypi.org. Exercise 06 solves the problem with a kit that carries the deny for every sandbox created with it, with no manual step to forget.
+Exercise 04 shows it: `nb-analyst` can still call pypi.org. Exercise 05 solves the problem with a kit that carries the deny for every sandbox created with it, with no manual step to forget.
 
 </details>
 
@@ -109,7 +108,7 @@ Both set a deny specific to the sandbox. The difference is **when** it applies:
 - `--deny-network` at creation: the deny is part of the sandbox **from its very first start**. There is no window during which the agent runs without the rule.
 - `sbx policy deny --sandbox ...`: the deny is added **afterwards**, on the fly, to an existing sandbox. Handy for fixing things, but you have to remember to do it, and the agent may have run before.
 
-To check during the test: compare the output of `sbx policy ls` in both cases, to see whether sbx shows both rules the same way. In both cases, the rule goes away with `sbx rm`. For a rule that applies everywhere, the right tool is still the kit (exercise 06).
+To check during the test: compare the output of `sbx policy ls` in both cases, to see whether sbx shows both rules the same way. In both cases, the rule goes away with `sbx rm`. For a rule that applies everywhere, the right tool is still the kit (exercise 05).
 
 </details>
 

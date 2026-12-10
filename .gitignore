@@ -6,3 +6,5 @@ tmp
 sbxenv.yaml
 .backup
 new.branch.sh
+
+*.fr.md

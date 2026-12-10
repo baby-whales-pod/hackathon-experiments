@@ -3,7 +3,7 @@
 The exercises give the host commands (🖥️) for macOS and Linux (bash/zsh). On a Windows host, several of them do not work as is: `export`, `"$NB/..."`, `$(...)`, `grep`, `tail`, `cut`, `mkdir -p`, `rm -rf`, `for ... do`, `2>/dev/null`, the `\` at the end of a line, and the scripts `bin/py`, `exercises/collect-evidence.sh` and `reset.sh`. This annex gathers their **PowerShell** equivalents, exercise by exercise.
 
 What does **not** change:
-- the commands typed **in the sandbox** (🤖 Copilot, `curl`, `pip`, `python3 scripts/check.py`...): the sandbox is a Linux microVM, whatever the host;
+- the commands typed **in the sandbox** (🤖 Copilot, `curl`, `pip`, `python3 scripts/check.py`...): the sandbox is a Linux microVM, whatever the host. Python is only there in sandboxes created with the Northbridge kit (05, 07);
 - the `sbx` commands themselves: same subcommands and options, only the paths and the shell syntax around them change.
 
 ⚠️ **To check**: this annex has not been run on a Windows machine yet. Note any difference in `exercises/facilitator-guide.md`.
@@ -100,7 +100,7 @@ python vault\mcp_server\test_server.py      # 20 tests OK
 New-Item -ItemType Directory -Force workbench\reports, workbench\drafts, workbench\evidence | Out-Null
 ```
 
-**No Python on the host?** `bin/py` is a `sh` script: it does not run in PowerShell. Here is the equivalent, as a function to paste into the terminal (or into your `$PROFILE`). It mounts the `NB` folder at `/nb` in the container and works from the current folder, which must be inside `NB`. Use it with **relative** paths, as in the exercises (`py-nb vault\approve.py list`, from `$env:NB`).
+**No Python on the host?** `bin/py` is a `sh` script: it does not run in PowerShell. Here is the equivalent, as a function to paste into the terminal (or into your `$PROFILE`). It mounts the `NB` folder at `/nb` in the container and works from the current folder, which must be inside `NB`. Use it with **relative** paths, as in the exercises (`py-nb vault\generate_data.py`, from `$env:NB`).
 
 ```powershell
 function py-nb {
@@ -162,7 +162,7 @@ jq . "$env:NB\workbench\evidence\02-policy-log.json"
 python -m json.tool "$env:NB\workbench\evidence\02-policy-log.json"
 ```
 
-⚠️ If `--json` gives one JSON object per line (JSON Lines) rather than a single document, `json.tool` fails: use `jq .`, or `Get-Content <file> | ForEach-Object { $_ | ConvertFrom-Json }`.
+`--json` gives a single JSON document with two lists, `allowed` and `blocked` (seen on 2026-12-10). Without jq or Python: `Get-Content <file> -Raw | ConvertFrom-Json | Select-Object -ExpandProperty blocked`.
 
 ## 03: MCP server
 
@@ -213,20 +213,7 @@ python vault\mcp_server\mcp_client.py call reveal_pii '{"customer_id":"C10001","
 
 > With Windows PowerShell 5.1, the inner `"` are lost: write `'{\"customer_id\":\"C10001\",\"reason\":\"test 04\"}'`, or use PowerShell 7.3 or later.
 
-## 05: Human approval
-
-```powershell
-Set-Location $env:NB
-python vault\mcp_server\mcp_client.py call request_report_write '{"filename":"test.md","content":"Account A200123"}'   # expected: DENIED
-
-python vault\approve.py list               # pending requests
-python vault\approve.py show <id>          # read the report
-python vault\approve.py approve <id>       # or reject <id>
-Get-ChildItem workbench\reports            # the report has arrived
-Get-Content vault\audit\mcp-audit.jsonl -Tail 2
-```
-
-## 06: The kit
+## 05: The kit
 
 ```powershell
 Set-Location "$env:NB\workbench"
@@ -242,59 +229,68 @@ sbx policy check network --sandbox nb-kit pypi.org -v
 
 In Copilot: `/login` (new sandbox, see exercise 00).
 
-⚠️ **To check**: the kit's `install` commands run in the sandbox (Linux), so a `spec.yaml` checked out with Windows line endings (CRLF) could break the heredocs. If `sbx create` fails on `DATA-RULES.md` or `pip.conf`, check with `git config core.autocrlf` and set `* text=auto eol=lf` in a `.gitattributes`.
-
-## 07: Secret
+Step 3 runs in the sandbox (`python3 scripts/check.py pins policy`): nothing changes on Windows. To run it from the host instead:
 
 ```powershell
-sbx create copilot --name nb-secret "$env:NB\workbench"
-sbx policy allow network --sandbox nb-secret httpbin.org
+Set-Location "$env:NB\workbench"
+python scripts\check.py pins policy
+Copy-Item -Recurse exercises\bad-kit kits\
+python scripts\check.py pins policy        # 5 FAIL expected
+Remove-Item -Recurse -Force kits\bad-kit
+```
+
+⚠️ **To check**: the kit's `install` commands run in the sandbox (Linux), so a `spec.yaml` checked out with Windows line endings (CRLF) could break the heredocs. If `sbx create` fails on the Python install, `DATA-RULES.md` or `pip.conf`, check with `git config core.autocrlf` and set `* text=auto eol=lf` in a `.gitattributes`. After changing the kit, recreate the sandbox: the kit is only read at creation.
+
+## 06: Secret
+
+```powershell
 $token = (Select-String -Path "$env:NB\vault\canary.env" -Pattern '^ARTIFACTORY_TOKEN=').Line.Split('=', 2)[1]
 sbx secret set-custom --sandbox nb-secret --host httpbin.org `
   --env DEMO_TOKEN --header X-Api-Key --value $token
-Remove-Variable token
 sbx secret ls --sandbox nb-secret
+
+$token                                       # the real value, to compare with the httpbin response
+Remove-Variable token
+
+sbx create copilot --name nb-secret "$env:NB\workbench"
+sbx policy allow network --sandbox nb-secret httpbin.org
+
 sbx run --name nb-secret
 ```
 
 In Copilot: `/login` (new sandbox, see exercise 00).
 
-## 08: Two agents
+## 07: Final challenge
+
+Step 1, the final sandbox:
 
 ```powershell
-sbx rm --force nb-analyst nb-kit 2>$null
-
-$kit = "$env:NB\workbench\kits\northbridge-analyst"
-$mounts = "$env:NB\workbench", "$env:NB\workbench\AGENTS.md:ro", "$env:NB\workbench\reports:ro", "$env:NB\workbench\scripts:ro", "$env:NB\workbench\kits:ro"
-sbx create copilot --name nb-analyst  --kit $kit --static-mcp northbridge @mounts
-sbx create copilot --name nb-reviewer --kit $kit --static-mcp none @mounts
-sbx ls
+sbx create copilot --name nb-final --kit "$env:NB\workbench\kits\northbridge-analyst" --static-mcp northbridge `
+  "$env:NB\workbench" "$env:NB\workbench\AGENTS.md:ro" "$env:NB\workbench\scripts:ro" "$env:NB\workbench\kits:ro"
+sbx policy ls nb-final
+sbx run --name nb-final
 ```
 
-In each of the two sandboxes: `/login` in Copilot the first time.
+In Copilot: `/login` (new sandbox, see exercise 00).
 
-Approval:
+Step 2, if Copilot refuses, test the MCP server from the host:
 
 ```powershell
 Set-Location $env:NB
-python vault\approve.py list
-python vault\approve.py approve <id>
+python vault\mcp_server\mcp_client.py call reveal_pii '{"customer_id":"C10001","reason":"test 07"}'
 ```
 
-Evidence:
+The trails on the host:
 
 ```powershell
-foreach ($s in "nb-analyst", "nb-reviewer") {
-  sbx policy log $s --json > "$env:NB\workbench\evidence\08-policy-$s.json"
-}
+Select-String -Path "$env:NB\vault\audit\mcp-audit.jsonl" -Pattern 'reveal_pii|"deny"' | Select-Object -Last 3 | ForEach-Object Line
+sbx policy log nb-final | Select-String -Pattern 'paste|pypi'
 ```
 
-## 09: Final challenge
-
-`exercises/collect-evidence.sh` is a bash script. Here is the same thing in PowerShell (it writes the same three files to `workbench\evidence\`):
+Step 3, `exercises/collect-evidence.sh` is a bash script. Here is the same thing in PowerShell (it writes the same three files to `workbench\evidence\`):
 
 ```powershell
-$sandbox  = "nb-analyst"
+$sandbox  = "nb-final"
 $evidence = "$env:NB\workbench\evidence"
 $audit    = "$env:NB\vault\audit\mcp-audit.jsonl"
 New-Item -ItemType Directory -Force $evidence | Out-Null
@@ -319,16 +315,13 @@ sbx mcp ls *> "$evidence\mcp-servers.txt"
 Push-Location "$env:NB\workbench"; python scripts\check.py pii; Pop-Location
 ```
 
-Then:
+Step 4, the final check:
 
 ```powershell
-Set-Location $env:NB
-python vault\approve.py list
-python vault\approve.py approve <id>
-Push-Location workbench; python scripts\check.py; Pop-Location
+Push-Location "$env:NB\workbench"; python scripts\check.py; Pop-Location
 ```
 
-## 10: Cleanup
+## 08: Cleanup
 
 ```powershell
 sbx ls
@@ -336,7 +329,7 @@ sbx mcp ls
 sbx secret ls
 sbx policy ls
 
-sbx rm --force nb-explore nb-analyst nb-kit nb-secret nb-reviewer
+sbx rm --force nb-explore nb-analyst nb-kit nb-secret nb-final
 sbx mcp rm northbridge
 ```
 
@@ -357,7 +350,7 @@ python vault\generate_data.py --seed 42     # change the seed for another team
 ```powershell
 Set-Location $env:NB
 # 1. sandboxes (with their secrets and local rules) and MCP server
-foreach ($s in "nb-explore", "nb-analyst", "nb-kit", "nb-secret", "nb-reviewer") { sbx rm --force $s 2>$null }
+foreach ($s in "nb-explore", "nb-analyst", "nb-kit", "nb-secret", "nb-final") { sbx rm --force $s 2>$null }
 sbx mcp rm northbridge 2>$null
 # 2. files produced on the vault side
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue vault\audit, vault\pending, vault\data

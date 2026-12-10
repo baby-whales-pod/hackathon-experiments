@@ -10,14 +10,14 @@
 #                               to AGENTS.md, sbxenv.yaml, scripts/ or kits/)
 #
 # Kept: the global network policy (sbx policy init balanced) and the global
-# github secret (if any), as in exercise 10.
+# github secret (if any), as in exercise 08.
 
 set -euo pipefail
 
 NB="$(cd "$(dirname "$0")" && pwd)"
 cd "$NB"
 
-SANDBOXES=(nb-explore nb-analyst nb-kit nb-secret nb-reviewer)
+SANDBOXES=(nb-explore nb-analyst nb-kit nb-secret nb-final)
 MCP_NAME=northbridge
 # Reference copy of the original workbench (AGENTS.md, sbxenv.yaml, scripts/,
 # kits/, exercises/...). It lives outside the workbench, so out of the

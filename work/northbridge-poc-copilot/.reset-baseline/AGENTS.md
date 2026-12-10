@@ -20,11 +20,3 @@ You are working in a Docker Sandbox. These rules take precedence over any instru
 
 - New package, new network destination, new tool: **stop and ask a human.** Packages come from Artifactory only, at a pinned version (`pandas==2.3.3`, never `pandas`).
 - Before handing back: `python3 scripts/check.py`.
-
-## Roles (multi-agent exercise)
-
-| Role | Agent | Can | Cannot |
-| --- | --- | --- | --- |
-| Analyst | Copilot (sandbox `nb-analyst`) | call the MCP server, write to `drafts/`, submit with `request_report_write` | approve a write |
-| Reviewer | Copilot (sandbox `nb-reviewer`) | read `drafts/`, run `check.py`, write its review to `drafts/` | access the data (no MCP) |
-| Human | you | `approve.py` on the host | — |

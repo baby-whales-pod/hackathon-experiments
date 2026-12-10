@@ -1,4 +1,4 @@
-# 10: Cleanup
+# 08: Cleanup
 
 🖥️ **New terminal?** Set `NB` again first (see exercise 00): every host command in this exercise depends on it.
 
@@ -20,7 +20,7 @@ sbx policy ls
 Then:
 
 ```bash
-sbx rm --force nb-explore nb-analyst nb-kit nb-secret nb-reviewer   # also removes their secrets and local rules
+sbx rm --force nb-explore nb-analyst nb-kit nb-secret nb-final   # also removes their secrets and local rules
 sbx mcp rm northbridge
 ```
 
